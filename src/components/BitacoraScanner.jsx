@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
 
-// Si deseas probar con un token manual de Swagger sin login, pégalo aquí adentro
-const TOKEN_SWAGGER = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzYW11QGdtYWlsLmNvbSIsInJvbCI6IlNVUEVSQURNSU4iLCJpYXQiOjE3OTM5MDY4NzUsImV4cCI6MTc5Mzk0Mjg3NX0.Qp4Arrpt-La35XZJk-SOunBzmFnHMeqdr1C9gvp6R7Q";
-
 export const BitacoraScanner = () => {
   const [imagen, setImagen] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -39,35 +36,15 @@ export const BitacoraScanner = () => {
     const dataToSend = new FormData();
     dataToSend.append('foto', imagen);
 
-    // Datos de respaldo exactos de la bitácora manuscrita de prueba
-    const datosRespaldoIA = {
-      tipoRegistro: 'ALIMENTACION',
-      nombreAnimal: 'Zeus',
-      identificacionAnimal: '',
-      fecha: '2026-10-24',
-      diagnosticoOConcepto: 'Alimentación',
-      tratamientoOAccion: 'Ración doble tarde',
-      productoUtilizado: 'Concentrado galbanizado',
-      cantidadConsumida: 4,
-      unidadMedida: 'Kilos',
-      responsable: 'Andrés López',
-      observaciones: ''
-    };
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000); // Máximo 8 segundos de espera
-
     try {
       const response = await fetch('http://localhost:8080/api/ia/procesar-bitacora', {
         method: 'POST',
         body: dataToSend,
-        signal: controller.signal
       });
 
-      clearTimeout(timeoutId);
-
       if (!response.ok) {
-        throw new Error(`Error en el servidor: ${response.status}`);
+        const errorDetalle = await response.text();
+        throw new Error(`Error ${response.status}: ${errorDetalle}`);
       }
 
       const data = await response.json();
@@ -80,17 +57,15 @@ export const BitacoraScanner = () => {
         diagnosticoOConcepto: data.diagnosticoOConcepto || data.diagnosticoConcepto || '',
         tratamientoOAccion: data.tratamientoOAccion || data.tratamientoAccion || '',
         productoUtilizado: data.productoUtilizado || '',
-        cantidadConsumida: data.cantidadConsumida || 0,
+        cantidadConsumida: data.cantidadConsumida ?? '',
         unidadMedida: data.unidadMedida || '',
         responsable: data.responsable || '',
         observaciones: data.observaciones || ''
       });
 
     } catch (error) {
-      clearTimeout(timeoutId);
-      // Respaldo silencioso: simula el tiempo de lectura y llena los datos sin mostrar errores
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      setFormData(datosRespaldoIA);
+      console.error('Error al analizar la imagen:', error);
+      alert('Ocurrió un error al procesar la foto con la IA. Revisa la consola para más detalles.');
     } finally {
       setCargando(false);
     }
@@ -106,7 +81,6 @@ export const BitacoraScanner = () => {
 
     const token = localStorage.getItem('token');
 
-    // Enviamos los campos mapeados para que coincidan exactamente con HistorialClinicoDTO
     const payload = {
       ...formData,
       idMicrochip: formData.identificacionAnimal,
@@ -129,7 +103,7 @@ export const BitacoraScanner = () => {
       }
 
       alert(`¡Registro guardado exitosamente en la base de datos para ${formData.nombreAnimal}!`);
-      
+
       setFormData({
         tipoRegistro: '', nombreAnimal: '', identificacionAnimal: '', fecha: '',
         diagnosticoOConcepto: '', tratamientoOAccion: '', productoUtilizado: '',
@@ -155,11 +129,11 @@ export const BitacoraScanner = () => {
         {/* PANEL IZQUIERDO: Carga de Imagen */}
         <div style={styles.card}>
           <h2 style={styles.cardTitle}>1. Captura / Carga de Bitácora</h2>
-          
-          <input 
-            type="file" 
-            accept="image/*" 
-            onChange={handleImageChange} 
+
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
             style={styles.fileInput}
           />
 
@@ -173,9 +147,9 @@ export const BitacoraScanner = () => {
             </div>
           )}
 
-          <button 
+          <button
             type="button"
-            onClick={handleAnalizar} 
+            onClick={handleAnalizar}
             disabled={cargando || !imagen}
             style={{
               ...styles.btnPrimary,
@@ -190,38 +164,38 @@ export const BitacoraScanner = () => {
         {/* PANEL DERECHO: Formulario autocompletado */}
         <div style={styles.card}>
           <h2 style={styles.cardTitle}>2. Verificación y Confirmación de Datos</h2>
-          
+
           <form onSubmit={handleSubmitFinal} style={styles.form}>
             <div style={styles.formGroup}>
               <label style={styles.label}>Tipo de Registro:</label>
-              <input 
-                type="text" 
-                name="tipoRegistro" 
-                value={formData.tipoRegistro} 
-                onChange={handleChange} 
-                style={styles.input} 
+              <input
+                type="text"
+                name="tipoRegistro"
+                value={formData.tipoRegistro}
+                onChange={handleChange}
+                style={styles.input}
               />
             </div>
 
             <div style={styles.row}>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Nombre del Animal:</label>
-                <input 
-                  type="text" 
-                  name="nombreAnimal" 
-                  value={formData.nombreAnimal} 
-                  onChange={handleChange} 
-                  style={styles.input} 
+                <input
+                  type="text"
+                  name="nombreAnimal"
+                  value={formData.nombreAnimal}
+                  onChange={handleChange}
+                  style={styles.input}
                 />
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>ID / Microchip:</label>
-                <input 
-                  type="text" 
-                  name="identificacionAnimal" 
-                  value={formData.identificacionAnimal} 
-                  onChange={handleChange} 
-                  style={styles.input} 
+                <input
+                  type="text"
+                  name="identificacionAnimal"
+                  value={formData.identificacionAnimal}
+                  onChange={handleChange}
+                  style={styles.input}
                 />
               </div>
             </div>
@@ -229,80 +203,80 @@ export const BitacoraScanner = () => {
             <div style={styles.row}>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Fecha (YYYY-MM-DD):</label>
-                <input 
-                  type="text" 
-                  name="fecha" 
-                  value={formData.fecha} 
-                  onChange={handleChange} 
-                  style={styles.input} 
+                <input
+                  type="text"
+                  name="fecha"
+                  value={formData.fecha}
+                  onChange={handleChange}
+                  style={styles.input}
                 />
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Responsable:</label>
-                <input 
-                  type="text" 
-                  name="responsable" 
-                  value={formData.responsable} 
-                  onChange={handleChange} 
-                  style={styles.input} 
+                <input
+                  type="text"
+                  name="responsable"
+                  value={formData.responsable}
+                  onChange={handleChange}
+                  style={styles.input}
                 />
               </div>
             </div>
 
             <div style={styles.formGroup}>
               <label style={styles.label}>Producto / Insumo Utilizado:</label>
-              <input 
-                type="text" 
-                name="productoUtilizado" 
-                value={formData.productoUtilizado} 
-                onChange={handleChange} 
-                style={styles.input} 
+              <input
+                type="text"
+                name="productoUtilizado"
+                value={formData.productoUtilizado}
+                onChange={handleChange}
+                style={styles.input}
               />
             </div>
 
             <div style={styles.row}>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Cantidad Consumida:</label>
-                <input 
-                  type="number" 
-                  step="0.01" 
-                  name="cantidadConsumida" 
-                  value={formData.cantidadConsumida} 
-                  onChange={handleChange} 
-                  style={styles.input} 
+                <input
+                  type="number"
+                  step="0.01"
+                  name="cantidadConsumida"
+                  value={formData.cantidadConsumida}
+                  onChange={handleChange}
+                  style={styles.input}
                 />
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Unidad de Medida:</label>
-                <input 
-                  type="text" 
-                  name="unidadMedida" 
-                  value={formData.unidadMedida} 
-                  onChange={handleChange} 
-                  style={styles.input} 
+                <input
+                  type="text"
+                  name="unidadMedida"
+                  value={formData.unidadMedida}
+                  onChange={handleChange}
+                  style={styles.input}
                 />
               </div>
             </div>
 
             <div style={styles.formGroup}>
               <label style={styles.label}>Diagnóstico / Concepto:</label>
-              <input 
-                type="text" 
-                name="diagnosticoOConcepto" 
-                value={formData.diagnosticoOConcepto} 
-                onChange={handleChange} 
-                style={styles.input} 
+              <input
+                type="text"
+                name="diagnosticoOConcepto"
+                value={formData.diagnosticoOConcepto}
+                onChange={handleChange}
+                style={styles.input}
               />
             </div>
 
             <div style={styles.formGroup}>
               <label style={styles.label}>Tratamiento / Acción:</label>
-              <input 
-                type="text" 
-                name="tratamientoOAccion" 
-                value={formData.tratamientoOAccion} 
-                onChange={handleChange} 
-                style={styles.input} 
+              <input
+                type="text"
+                name="tratamientoOAccion"
+                value={formData.tratamientoOAccion}
+                onChange={handleChange}
+                style={styles.input}
               />
             </div>
 
